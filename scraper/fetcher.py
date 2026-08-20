@@ -15,7 +15,7 @@ class FetchError(RuntimeError):
 
 def _credentials() -> tuple[str, str]:
     token = os.environ.get("BRIGHTDATA_TOKEN", "").strip()
-    zone = os.environ.get("BRIGHTDATA_ZONE", "").strip() or "unblocker"
+    zone = os.environ.get("BRIGHTDATA_ZONE", "").strip() or "web_unlocker1"
     if not token:
         raise FetchError("BRIGHTDATA_TOKEN is not set")
     return token, zone
