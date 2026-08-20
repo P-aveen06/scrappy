@@ -53,6 +53,54 @@ credentials.
 
 ---
 
+## 2026-08-20 — PHASE 1 CLOSED
+
+**Final baseline: 5/15 (33%), stable across two runs.**
+
+```
+JSONLD   5   imdb(Movie) goodreads(Book) allrecipes(Recipe)
+             wikipedia(Article) myntra(ItemList)
+OG_ONLY  5   stackoverflow thehindu github mdn peps
+NOTHING  4   simonwillison hn-item hn-home naukri
+BLOCKED  1   tn.gov.in   (0 bytes twice -- reads as ERROR after the fetcher fix)
+ERROR    0
+```
+
+**Myntra resolved: a genuine hit.** Its `ItemList` holds real inventory --
+`ListItem` entries with position, product name and product URL for actual
+t-shirts (Van Heusen, Marks & Spencer, Levi's). Not navigation. `ItemList`
+stays out of `BOILERPLATE_TYPES` and the baseline stands at 5/15 rather
+than 4/15.
+
+Worth noting what that hit does *not* contain: no prices, no ratings, no
+images -- name and URL only. For a category page that is arguably the
+right shape, since the page's content *is* the list and the prices live on
+the linked detail pages. But it is thinner than the imdb/goodreads/
+allrecipes hits, and anything downstream that assumes a JSONLD hit means
+rich fields will be wrong about this one.
+
+**Phase 1 acceptance criteria: all met.** Runs clean, one failure never
+aborts the run, every URL in exactly one bucket, table and counts and
+percentage printed, `results.json` written, `--url` and `--group` work,
+number recorded here.
+
+**The finding, in one line:** structured data tracks *page type*, not
+site. Detail pages have it; homepages, list pages and discussion threads
+do not. The PLAN.md §2 bet holds for "most detail pages", not "most
+websites".
+
+**Phase 2 is extraction, decided by §9's rule.** Nine of ten misses
+arrived intact; only tn.gov.in is a fetch problem. The misses sort into
+L3's two tools:
+
+- *prose* -> readability: stackoverflow, simonwillison, mdn, peps, github
+- *lists* -> repeated blocks: hn-home, hn-item, naukri, thehindu
+
+Target to beat: **5/15**. Same set, same rules, no per-domain special
+cases.
+
+---
+
 ## 2026-08-20 — Phase 1 run 2, consistency check
 
 **Baseline identical: 5/15 (33%) both runs.** PLAN.md §1 asks for
