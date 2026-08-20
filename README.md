@@ -63,6 +63,7 @@ Every URL lands in exactly one:
 | `JSONLD` | page-level JSON-LD was found (L1) |
 | `OG_ONLY` | no JSON-LD, but an `og:title` is present |
 | `ARTICLE` | no usable schema, but readability found real prose (L3) |
+| `LIST` | no schema and no article, but a repeated item shape was found (L3) |
 | `NOTHING` | a real page, no embedded schema and no article |
 | `BLOCKED` | response under 5 KB — block page or empty JS shell |
 | `ERROR` | the fetch itself failed |
@@ -72,11 +73,16 @@ Every URL lands in exactly one:
 ```
   BASELINE   5/15  (33%)
              sites that gave us real data about the page
-             L1 schema 5, L3 article 0
+             L1 schema 5, L3 article 4, L3 list 0
 ```
 
+The cascade stops at the first layer that works: a site's own typed fields
+beat text we inferred, and prose extraction runs before list detection.
+Consecutive paragraphs repeat as cleanly as list rows, so several pages are
+detectable both ways and the order decides which wins.
+
 One number, one rule: **count the sites we got real page data out of** --
-the `JSONLD` and `ARTICLE` buckets. Either a site handed us typed fields
+the `JSONLD`, `ARTICLE` and `LIST` buckets. Either a site handed us typed fields
 (a recipe with ingredients, a product with a price) or we recovered the
 article text ourselves.
 

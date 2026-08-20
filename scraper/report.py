@@ -18,8 +18,11 @@ def _row(record: dict) -> str:
     byte_count = record.get("html_bytes")
     size = f"{byte_count:,}" if byte_count is not None else "-"
     article = record.get("article")
+    listing = record.get("listing")
     if record["bucket"] == "ARTICLE" and article:
         types = f"{article['chars']:,} chars, {article['link_density']:.0%} links"
+    elif record["bucket"] == "LIST" and listing:
+        types = f"{listing['count']} items, {listing['median_chars']} ch median"
     else:
         types = ", ".join(record.get("schema_types") or []) or "-"
     trailing = record.get("title") or record.get("note") or "-"
@@ -47,12 +50,15 @@ def report(results: list[dict]) -> None:
     for bucket in BUCKETS:
         print(f"  {bucket:<9} {counts[bucket]:>3}")
 
-    scored = counts["JSONLD"] + counts["ARTICLE"]
+    scored = counts["JSONLD"] + counts["ARTICLE"] + counts["LIST"]
 
     print()
     print(f"  BASELINE   {scored}/{total}  ({_pct(scored, total)}%)")
     print("             sites that gave us real data about the page")
-    print(f"             L1 schema {counts['JSONLD']}, L3 article {counts['ARTICLE']}")
+    print(
+        f"             L1 schema {counts['JSONLD']}, "
+        f"L3 article {counts['ARTICLE']}, L3 list {counts['LIST']}"
+    )
 
     chrome = sum(1 for r in results if r.get("boilerplate_only"))
     if chrome:

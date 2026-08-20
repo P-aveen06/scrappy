@@ -53,6 +53,62 @@ credentials.
 
 ---
 
+## 2026-08-20 — Phase 2b built (repeated blocks), not yet measured
+
+**Built:** L3 list detection. New `blocks.py`, new `LIST` bucket below
+`ARTICLE`, `BASELINE` now counts `JSONLD + ARTICLE + LIST`. No new
+dependencies -- reuses BeautifulSoup.
+
+**How it works.** A listing page is generated from a loop, which leaves a
+signature: the same HTML shape repeated with different words in it. Group
+same-shaped siblings, take the group carrying the most text, and each
+member is one item. Nothing site-specific -- the page never says "these are
+the jobs", it is inferred from structure alone.
+
+**Baseline to beat: 9/15.** Targets: hn-home, hn-item, naukri (all
+NOTHING) and thehindu (OG_ONLY). Ceiling if all four land: 13/15.
+
+**Four guards, because chrome repeats too.** Navigation menus, footer link
+groups and ad slots are all perfectly repetitive:
+
+| Guard | Value | Rejects |
+|---|---|---|
+| `MIN_ITEMS` | 5 | short menus |
+| `MIN_MEDIAN_CHARS` | 25 | nav: "Home", "About", "Sign in" |
+| `MIN_TOTAL_CHARS` | 500 | trivial groups |
+| `MIN_LINKED_RATIO` | 0.5 | **article paragraphs** |
+
+Plus a ranking rule that does real work: among competing repeated shapes on
+one page, take the one carrying the most total text. That is what picks the
+story rows over the nav bar without either being named.
+
+`MIN_LINKED_RATIO` was found by testing, the same way `MIN_SENTENCES` was
+in Phase 2a. Ten consecutive `<p>` tags in an essay repeat as cleanly as
+any list row and cleared every size guard -- an article scored as a
+ten-item list. A listing entry is a thing you can navigate to; a paragraph
+is not. Requiring half the items to contain a link separates them.
+
+**`ARTICLE` deliberately sits above `LIST`.** Several prose pages are
+detectable both ways. Running the better-validated layer first keeps the
+Phase 2a numbers stable so the Phase 2b delta is cleanly attributable to
+Phase 2b.
+
+**Verified on fixtures, no network:** an HN-shaped table with alternating
+content and subtext rows plus nav and footer → picked the 30 story rows;
+a 20-card job board → 20 items with title, company, location and link;
+an article with nav and footer → rejected, 0% of items link out; nav and
+footer alone → rejected, items too short. Full CLI end to end: all seven
+buckets reachable, `results.json` carries items and links per entry.
+
+**Not done:** the measurement. Needs a real run.
+
+**Watch for when it runs:** hn-item is the interesting one. A comment
+thread is nested, not flat, so sibling grouping may find the top-level
+comments and miss the replies, or find nothing at all. Whatever it does is
+worth recording rather than tuning around.
+
+---
+
 ## 2026-08-20 — PHASE 2a MEASURED: 5/15 → 9/15
 
 **Baseline 9/15 (60%), up from 5/15 (33%). L3 recovered four sites.**

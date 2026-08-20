@@ -4,7 +4,7 @@ import pathlib
 import re
 import time
 
-from . import extract, readable
+from . import blocks, extract, readable
 from .classify import classify
 from .fetcher import fetch
 
@@ -39,10 +39,12 @@ def scrape(url: str, save_html_dir: str | None = None) -> dict:
     summary = extract.summarise(page, jsonld, og)
     verdict = readable.analyse(page)
     article = readable.find_article(page) if verdict["ok"] else None
+    list_verdict = blocks.analyse(page)
+    listing = blocks.find_list(page) if list_verdict["ok"] else None
 
     record = {
         "url": url,
-        "bucket": classify(page, jsonld, og, article),
+        "bucket": classify(page, jsonld, og, article, listing),
         "html_bytes": len(page),
         "schema_types": types,
         "boilerplate_only": extract.is_boilerplate_only(types),
@@ -58,6 +60,10 @@ def scrape(url: str, save_html_dir: str | None = None) -> dict:
     else:
         # Why L3 declined, so a miss can be diagnosed without a refetch.
         record["article_reject"] = verdict
+    if listing:
+        record["listing"] = listing
+    else:
+        record["listing_reject"] = list_verdict
     return record
 
 
