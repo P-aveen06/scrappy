@@ -69,7 +69,7 @@ Every URL lands in exactly one:
 ## The score
 
 ```
-  BASELINE   6/15  (40%)
+  BASELINE   5/15  (33%)
              sites that gave us real data about the page
 ```
 

@@ -45,6 +45,13 @@ def fetch(url: str) -> str:
         raise FetchError(f"HTTP {resp.status_code}: {resp.text[:200]}")
 
     body = resp.text
+    # An empty 200 is not a block page, it is a fetch that did not happen.
+    # Letting it through would bucket as BLOCKED on the size check and
+    # read as "the site refused us", which points Phase 2 at the wrong
+    # problem. Observed on stackoverflow.com and tn.gov.in in run 1.
+    if not body.strip():
+        raise FetchError("empty response body (HTTP 200, 0 bytes)")
+
     # format=raw still returns a JSON envelope when Bright Data itself
     # rejects the request -- a bad zone name shows up here as HTTP 200.
     if body.lstrip()[:1] == "{":

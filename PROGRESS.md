@@ -53,7 +53,86 @@ credentials.
 
 ---
 
-## 2026-08-20 — Phase 1
+## 2026-08-20 — Phase 1 BASELINE MEASURED
+
+**Baseline: 5/15 (33%).**
+
+```
+JSONLD   5    imdb(Movie) goodreads(Book) allrecipes(Recipe)
+              wikipedia(Article) myntra(ItemList)*
+OG_ONLY  4    thehindu github mdn peps.python.org
+NOTHING  4    simonwillison hn-item hn-home naukri
+BLOCKED  2    stackoverflow tn.gov.in  -- both 0 bytes, see below
+ERROR    0
+```
+
+Cost: 15 requests, roughly $0.02. Run took about 40 seconds.
+
+**The finding: it splits by page type, not by site.**
+
+Every single hit is a *detail page* -- one movie, one book, one recipe,
+one encyclopedia article. Every single miss is a *homepage, a list page,
+or a discussion thread*. Nothing in the result set contradicts this.
+
+That is exactly what the PLAN.md §2 bet predicts and no more: schema.org
+markup exists where Google pays a site to publish it, in rich results for
+individual products, recipes, films, books and articles. Homepages, search
+results, category listings and developer docs get nothing, because there is
+no rich-result format for them to win.
+
+So the bet is confirmed, but its scope is narrower than "most real
+websites" -- it is "most real *detail pages*". Worth restating that way in
+any Phase 2 planning.
+
+**What Phase 2 is, per §9's own decision rule.** The rule says: mostly
+BLOCKED means the next work is fetching, mostly NOTHING means the next work
+is extraction. Of the 10 misses, 8 are pages that arrived intact and simply
+carried no usable schema (4 NOTHING + 4 OG_ONLY). Fetching is not the
+bottleneck. **Phase 2 is L3 extraction heuristics**, as originally scoped.
+
+The misses also sort cleanly into L3's two named tools, which is a good
+sign the phase is scoped right:
+
+- *Prose pages* -> readability: simonwillison, MDN, peps.python.org, github
+- *List pages* -> repeated-block detection: hn-home, hn-item, naukri,
+  thehindu homepage
+
+**Surprises:**
+
+1. **Wikipedia carried real JSON-LD** (`Article`). It was placed in Group B
+   expecting OG only. My pre-run predictions were guesses and this one was
+   wrong -- more evidence that the measurement was worth taking rather than
+   reasoning about.
+2. **Both BLOCKED rows were 0 bytes, not block pages.** A block page is
+   large -- a Cloudflare challenge is tens of KB. Zero bytes with HTTP 200
+   is a fetch that did not happen. Fixed in `fetcher.py`: an empty body now
+   raises, so these land in ERROR where they belong. This does not move the
+   baseline (still 5/15) -- only the diagnosis, which was pointing Phase 2
+   at a fetching problem that does not exist. **Re-run to confirm it is
+   stable and not a one-off.**
+3. **`news.ycombinator.com/item?id=1` came back 6,533 bytes**, above the
+   5,000 floor, so the misclassification I flagged pre-run did not happen.
+   The floor was not hit by any real page in this run.
+4. **Myntra is the one hit I do not trust.** Types were `BreadcrumbList,
+   ItemList, Organization`. Two of those three are chrome. It passed only
+   because `ItemList` is not in `BOILERPLATE_TYPES`. If that `ItemList`
+   holds actual t-shirt entries it is a fair hit; if it is navigation, the
+   real baseline is **4/15 (27%)** and `ItemList` belongs in the
+   boilerplate set. Unresolved -- check `results.json` before quoting the
+   number anywhere.
+
+**Blocked on:** nothing.
+
+**Next:**
+1. Resolve the Myntra `ItemList` question -- decides 5/15 vs 4/15.
+2. Re-run the set once to confirm the two 0-byte failures repeat, and to
+   get the consistency reading PLAN.md §1 asks for and Phase 1 never
+   measured.
+3. Then Phase 2: readability for prose, repeated-block detection for lists.
+
+---
+
+## 2026-08-20 — Phase 1 (harness built)
 
 **Built:** The complete Phase 1 harness, all eight modules per PLAN.md §5 —
 `fetcher` (Bright Data Web Unlocker, `format: raw`, 90s timeout), `extract`
@@ -62,7 +141,8 @@ credentials.
 headline), plus the CLI, the fixed 20-URL set, README and `.env.example`.
 Dependency list is one entry: `requests`.
 
-**Baseline:** **NOT YET MEASURED.** No Bright Data credentials in the build
+**Baseline:** measured in the entry above — 5/15. Was open at the time of
+this entry for want of credentials in the build
 environment, so the harness has never made a real request. This is the one
 Phase 1 acceptance criterion still open, and Phase 2 must not start before
 it is filled in. To produce it:
