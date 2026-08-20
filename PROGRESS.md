@@ -53,6 +53,64 @@ credentials.
 
 ---
 
+## 2026-08-20 — Phase 1 run 2, consistency check
+
+**Baseline identical: 5/15 (33%) both runs.** PLAN.md §1 asks for
+consistency alongside the number; this is the reading it never specified a
+way to take.
+
+**14 of 15 sites landed in the same bucket.** One moved:
+
+| Site | Run 1 | Run 2 |
+|---|---|---|
+| stackoverflow.com | BLOCKED, 0 bytes | OG_ONLY, 2,234,601 bytes |
+| tn.gov.in | BLOCKED, 0 bytes | BLOCKED, 0 bytes |
+
+So a ~7% flake rate on a single run, entirely attributable to the 0-byte
+failure mode. Byte counts drift a little run to run on the dynamic sites
+(imdb 475,600 → 470,796, hn-home 34,020 → 34,181) and were byte-identical
+on the static ones (wikipedia, MDN, peps). No bucket moved because of that
+drift.
+
+**Confirms the run-1 diagnosis.** Stack Overflow returned 2.2 MB the second
+time, so its 0 bytes in run 1 was a transient fetch failure, not a block.
+Calling that BLOCKED was wrong, and the `fetcher.py` fix (empty body now
+raises) puts it in ERROR where a reader will not mistake it for anti-bot
+defence. tn.gov.in failed the same way twice, so that one is persistent and
+worth a look on its own -- but it is one site, not a pattern.
+
+**The boilerplate rule earned its keep, on real data.** Stack Overflow's
+question page *does* ship JSON-LD -- `Organization` and `WebSite`, nothing
+else. No `QAPage`, no `Question`, no `Answer`. Without the chrome-only
+rule that page would have counted as a hit and the baseline would read
+6/15 while carrying no question, no answer and no vote count. It is
+correctly OG_ONLY. Worth noting because Stack Overflow was placed in
+Group A specifically expecting rich structured data, and at 2.2 MB it is
+the largest page in the set.
+
+**Updated failure split** (run 2, the more complete run):
+
+```
+OG_ONLY  5    stackoverflow thehindu github mdn peps
+NOTHING  4    simonwillison hn-item hn-home naukri
+BLOCKED  1    tn.gov.in
+```
+
+Nine of the ten misses arrived intact. The §9 decision rule reads the same
+as it did after run 1, only more strongly: **Phase 2 is extraction, not
+fetching.** Stack Overflow joins the prose group -- a Q&A page is exactly
+what readability is for.
+
+**Still open:** the Myntra `ItemList` question from run 1. It hit JSONLD
+both runs, so it is stable, but stable is not the same as correct. Until
+someone reads that block, the baseline is 5/15 with an asterisk.
+
+**Next:** resolve Myntra, then Phase 2 -- readability for prose pages
+(stackoverflow, simonwillison, mdn, peps, github), repeated-block detection
+for list pages (hn-home, hn-item, naukri, thehindu).
+
+---
+
 ## 2026-08-20 — Phase 1 BASELINE MEASURED
 
 **Baseline: 5/15 (33%).**
