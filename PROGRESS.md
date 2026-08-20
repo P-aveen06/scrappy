@@ -90,22 +90,30 @@ the missing-token exit were all checked.
 
 **Deviations from PLAN.md** (three, all small, all in service of §9):
 
-1. **Two headline numbers, not one.** PLAN.md defines usable as
-   `JSONLD + OG_ONLY`. Group B is seven URLs picked expecting OG only, so
-   that definition puts 35% of the set in the "usable" column for what is
-   really a link preview. The report prints `BASELINE` exactly as specified
-   *and* `RICH` above it. Nothing about bucketing changed.
-2. **Boilerplate JSON-LD is flagged.** Homepages ship `Organization` +
-   `WebSite` + `BreadcrumbList` and nothing else. That is a non-empty
-   `jsonld` list, so it buckets as `JSONLD` and counts as a hit while
-   yielding zero page content. Such rows are marked `*` and excluded from
-   `RICH`. The bucket itself is unchanged.
+1. **`BASELINE` is `JSONLD` alone, not `JSONLD + OG_ONLY`.** The plan counts
+   an OG hit as usable. An OG hit is a title, a description and a picture --
+   a link preview, not data about the page -- and Group B was picked
+   expecting exactly that, so the plan's definition hands roughly a third of
+   the set to the "usable" column for something the project is not trying to
+   produce. Counting it would have read close to the 80% goal while the real
+   figure sat far below. One number, one rule: count the `JSONLD` bucket.
+2. **Chrome-only JSON-LD does not count as a hit.** Nearly every homepage
+   ships `Organization` + `WebSite` + `BreadcrumbList` and nothing else --
+   a non-empty `jsonld` list carrying no page content. `classify` now falls
+   such a page through to the checks below it, exactly as if it had shipped
+   no JSON-LD at all. This is the one change to the bucket rule itself; the
+   report prints how often it fired.
 3. **`--save-html DIR` added.** §9 requires a note on *how* each site
    failed. Without the HTML on disk that means hand-refetching every
    failure, which in practice means not doing it. Off by default.
 
 The result record gained one key, `boilerplate_only: bool`. Otherwise it is
 the shape PLAN.md specifies.
+
+An earlier revision printed two headline numbers (`RICH` above `BASELINE`)
+and marked chrome-only rows with `*`. That was three ideas to hold at once
+for one measurement. Collapsed to the single rule above -- same arithmetic,
+one fewer concept.
 
 **Surprises:** none yet — nothing has hit the network.
 

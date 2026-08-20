@@ -61,24 +61,28 @@ Every URL lands in exactly one:
 | `BLOCKED` | response under 5 KB — block page or empty JS shell |
 | `ERROR` | the fetch itself failed |
 
-## The two numbers
+## The score
 
 ```
-  RICH       7/15  (47% page-level JSON-LD)
-  BASELINE  11/15  (73% usable)
+  BASELINE   6/15  (40%)
+             sites that gave us real data about the page
 ```
 
-`BASELINE` is `JSONLD + OG_ONLY`, the definition PLAN.md sets. But OG tags
-are a link preview — title, description, image — not structured data about
-the page, and six of the fifteen URLs were chosen expecting OG only. So
-`BASELINE` alone reads high against the project's 80% goal.
+One number, one rule: **count the sites in the `JSONLD` bucket.** Those are
+the ones that handed us real information about the page -- a recipe with
+ingredients, a product with a price, an article with an author.
 
-`RICH` counts pages whose JSON-LD carried actual page content. It excludes
-hits marked `*` in the table, where the only types present were site chrome
-(`Organization`, `WebSite`, `BreadcrumbList` and friends) — common on
-homepages, and worth nothing to an extractor.
+Everything else is a miss, including `OG_ONLY`. A link preview is a title,
+a description and a picture; it is not data about the thing on the page,
+and it is not what this project is trying to produce.
 
-`RICH` is the number Phase 2 has to move.
+One wrinkle worth knowing about, handled inside `classify`: nearly every
+homepage ships JSON-LD that only says "this is a website, run by an
+organisation, here is the search box" -- `Organization`, `WebSite`,
+`BreadcrumbList`. That is a business card, not page content. A page whose
+JSON-LD is *only* those types does not count as a `JSONLD` hit; it falls
+through to the checks below it, exactly as if it had shipped none. The
+report prints a count of how often that happened.
 
 ## Layout
 

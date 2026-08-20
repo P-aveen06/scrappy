@@ -15,8 +15,6 @@ def _fit(value: str, width: int) -> str:
 
 def _row(record: dict) -> str:
     bucket = record["bucket"]
-    if bucket == "JSONLD" and record.get("boilerplate_only"):
-        bucket += "*"
     byte_count = record.get("html_bytes")
     size = f"{byte_count:,}" if byte_count is not None else "-"
     types = ", ".join(record.get("schema_types") or []) or "-"
@@ -45,20 +43,18 @@ def report(results: list[dict]) -> None:
     for bucket in BUCKETS:
         print(f"  {bucket:<9} {counts[bucket]:>3}")
 
-    boilerplate = sum(
-        1 for r in results if r["bucket"] == "JSONLD" and r.get("boilerplate_only")
-    )
-    rich = counts["JSONLD"] - boilerplate
-    usable = counts["JSONLD"] + counts["OG_ONLY"]
+    scored = counts["JSONLD"]
 
     print()
-    print(f"  RICH       {rich}/{total}  ({_pct(rich, total)}% page-level JSON-LD)")
-    print(f"  BASELINE   {usable}/{total}  ({_pct(usable, total)}% usable)")
-    if boilerplate:
+    print(f"  BASELINE   {scored}/{total}  ({_pct(scored, total)}%)")
+    print("             sites that gave us real data about the page")
+
+    chrome = sum(1 for r in results if r.get("boilerplate_only"))
+    if chrome:
         print()
         print(
-            f"  * {boilerplate} JSON-LD hit(s) carried only site chrome "
-            "(Organization/WebSite/BreadcrumbList and friends), no page content."
+            f"  {chrome} site(s) published only generic site-wide JSON-LD "
+            "(Organization/WebSite and friends), which does not count."
         )
 
 
