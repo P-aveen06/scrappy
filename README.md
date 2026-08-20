@@ -32,7 +32,12 @@ python -m scraper --url https://example.com    # one URL
 python -m scraper --group A                    # A, B, or C
 python -m scraper --out results.json           # default results.json
 python -m scraper --save-html html/            # keep the fetched HTML
+python -m scraper --file mylist.txt            # your own list, one URL per line
 ```
+
+`--file` is for exploring a wider sample. Keep the fixed 15 as they are --
+that set is the measuring stick, and it only stays comparable run to run if
+it does not change.
 
 A run takes roughly ninety seconds — requests are sequential with a 1.5s sleep
 between them, deliberately.

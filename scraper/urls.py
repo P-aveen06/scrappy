@@ -54,3 +54,20 @@ def group_of(url: str) -> str:
         if u == url:
             return g
     return "?"
+
+
+def read_url_file(path: str) -> list[str]:
+    """URLs from a text file, one per line.
+
+    Blank lines and lines starting with # are skipped, so a list can be
+    annotated. Kept separate from URLS on purpose: the fixed set is the
+    measuring stick and stays comparable run to run, while a file is for
+    exploring a wider sample.
+    """
+    urls = []
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                urls.append(line)
+    return urls
