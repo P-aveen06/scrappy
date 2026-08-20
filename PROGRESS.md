@@ -5,6 +5,54 @@ memory of this one. Newest entry first.
 
 ---
 
+## 2026-08-20 — Test set change
+
+**Changed:** Removed five URLs from the fixed set, 20 → 15. PLAN.md §5
+requires set changes to be recorded here, so: the removed entries are
+
+| Removed | Group | Bright Data coverage |
+|---|---|---|
+| `amazon.in/dp/B0CHX1W1XY` | A | Web Scraper API, confirmed |
+| `youtube.com/watch?v=…` | A | Web Scraper API, confirmed |
+| `reddit.com/r/webscraping/` | B | Web Scraper API, confirmed |
+| `flipkart.com/` | C | dedicated scraper product page, confirmed |
+| `x.com/elonmusk` | C | Web Scraper API, confirmed |
+
+**Why:** These sites have a dedicated Bright Data Web Scraper API that
+returns structured JSON directly. In production they would be routed to
+that endpoint and never reach this pipeline, so measuring the generic
+extractor against them produces signal nobody will act on.
+
+**What this does to the number — read before comparing anything:** the
+excluded sites are disproportionately the hard ones (aggressive blocking,
+JavaScript-heavy). The remaining set is easier than the open web, so the
+baseline will read higher without the extractor being any better. PLAN.md
+§6 forbids shaping the set to flatter the number; this change is
+defensible on routing grounds but has the same arithmetic effect, so the
+figure must be labelled for what it is: **the baseline for URLs the
+generic pipeline is responsible for, not for any URL a user might paste.**
+No pre-change baseline exists to compare against, so nothing is being
+invalidated — but no future number should be compared to a 20-URL figure.
+
+Group sizes are now A 5, B 6, C 4. Group C — the hard bucket, and the one
+that decides what Phase 2 becomes — is down to four entries, two of which
+(`naukri.com`, `myntra.com`) may themselves be Bright Data-covered and
+pending removal. If they go, Group C is `news.ycombinator.com/` and
+`tn.gov.in/` alone, which is too thin to read a failure pattern from.
+**Replace them with uncovered hard sites rather than letting Group C
+shrink** — otherwise Phase 2's direction gets chosen on a sample of two.
+
+**Unresolved:** coverage could not be confirmed either way for `imdb.com`,
+`myntra.com`, `naukri.com`, `github.com`, `wikipedia.org`, `goodreads.com`
+and `stackoverflow.com`. Bright Data's public docs list only a partial
+catalog; the full Scraper Library is behind the account login at
+`brightdata.com/cp/datasets`. Check there and remove any that are covered.
+
+**Next:** unchanged — still the baseline run, which still needs
+credentials.
+
+---
+
 ## 2026-08-20 — Phase 1
 
 **Built:** The complete Phase 1 harness, all eight modules per PLAN.md §5 —

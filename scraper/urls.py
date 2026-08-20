@@ -6,6 +6,14 @@ only comparable against the same set.
 
 Deep links rot. If one 404s, swap in any live page from the same site and
 note the swap. The site is what is being tested, not the exact page.
+
+Sites Bright Data already ships a dedicated Web Scraper API for are
+excluded: they would be routed to that endpoint, never to this pipeline,
+so measuring them here tells us nothing. Removed on 2026-08-20 for that
+reason: amazon.in, youtube.com, reddit.com, flipkart.com, x.com. This
+makes the set easier than the open web -- the number it produces is the
+baseline for URLs the generic pipeline is actually responsible for, not
+for any URL a user might paste.
 """
 
 URLS: list[tuple[str, str]] = [
@@ -13,9 +21,7 @@ URLS: list[tuple[str, str]] = [
     ("A", "https://www.imdb.com/title/tt0111161/"),
     ("A", "https://www.goodreads.com/book/show/3735293-clean-code"),
     ("A", "https://www.allrecipes.com/recipe/16354/easy-meatloaf/"),
-    ("A", "https://www.amazon.in/dp/B0CHX1W1XY"),
     ("A", "https://stackoverflow.com/questions/11227809/why-is-processing-a-sorted-array-faster-than-processing-an-unsorted-array"),
-    ("A", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
     ("A", "https://www.thehindu.com/"),
     # Group B -- probably OG tags only
     ("B", "https://en.wikipedia.org/wiki/Web_scraping"),
@@ -24,14 +30,11 @@ URLS: list[tuple[str, str]] = [
     ("B", "https://peps.python.org/pep-0008/"),
     ("B", "https://simonwillison.net/"),
     ("B", "https://news.ycombinator.com/item?id=1"),
-    ("B", "https://www.reddit.com/r/webscraping/"),
     # Group C -- expected to be hard
     ("C", "https://news.ycombinator.com/"),
     ("C", "https://www.tn.gov.in/"),
-    ("C", "https://www.flipkart.com/"),
     ("C", "https://www.naukri.com/python-jobs"),
     ("C", "https://www.myntra.com/tshirts"),
-    ("C", "https://x.com/elonmusk"),
 ]
 
 GROUPS = ("A", "B", "C")

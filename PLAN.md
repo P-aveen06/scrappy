@@ -132,7 +132,7 @@ before the previous phase's number exists.
 
 ### Goal
 
-Find out how far L1 alone gets us, against a fixed set of 20 URLs. That
+Find out how far L1 alone gets us, against a fixed set of 15 URLs. That
 number is the baseline every later phase is measured against.
 
 This phase produces **a measurement**, not a product. Resist the urge to make
@@ -233,7 +233,7 @@ Result record on success:
 Prints a per-URL table, then counts per bucket, then the headline:
 
 ```
-  BASELINE   13/20  (65% usable)
+  BASELINE   10/15  (67% usable)
 ```
 
 where usable = `JSONLD + OG_ONLY`.
@@ -241,7 +241,7 @@ where usable = `JSONLD + OG_ONLY`.
 ### CLI
 
 ```bash
-python -m scraper                          # all 20
+python -m scraper                          # all 15
 python -m scraper --url https://example.com
 python -m scraper --group A                # A, B, or C
 python -m scraper --out results.json       # default results.json
@@ -254,38 +254,33 @@ Exit with a clear message if `BRIGHTDATA_TOKEN` is unset.
 Fixed list of `(group, url)` tuples. Do not add, remove, or reorder without
 noting it in `PROGRESS.md` — the set is the measuring stick.
 
-**Group A — structured data expected (7)**
+**Group A — structured data expected (5)**
 - `https://www.imdb.com/title/tt0111161/`
 - `https://www.goodreads.com/book/show/3735293-clean-code`
 - `https://www.allrecipes.com/recipe/16354/easy-meatloaf/`
-- `https://www.amazon.in/dp/B0CHX1W1XY`
 - `https://stackoverflow.com/questions/11227809/why-is-processing-a-sorted-array-faster-than-processing-an-unsorted-array`
-- `https://www.youtube.com/watch?v=dQw4w9WgXcQ`
 - `https://www.thehindu.com/`
 
-**Group B — probably OG tags only (7)**
+**Group B — probably OG tags only (6)**
 - `https://en.wikipedia.org/wiki/Web_scraping`
 - `https://github.com/scrapy/scrapy`
 - `https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403`
 - `https://peps.python.org/pep-0008/`
 - `https://simonwillison.net/`
 - `https://news.ycombinator.com/item?id=1`
-- `https://www.reddit.com/r/webscraping/`
 
-**Group C — expected to be hard (6)**
+**Group C — expected to be hard (4)**
 - `https://news.ycombinator.com/`
 - `https://www.tn.gov.in/`
-- `https://www.flipkart.com/`
 - `https://www.naukri.com/python-jobs`
 - `https://www.myntra.com/tshirts`
-- `https://x.com/elonmusk`
 
 Deep links rot. If one returns 404, swap in any live page from the same
 site and note the swap. The site is what's being tested, not the exact page.
 
 ### Acceptance criteria
 
-- [ ] `python -m scraper` completes all 20 URLs without crashing
+- [ ] `python -m scraper` completes all 15 URLs without crashing
 - [ ] A single failing URL never aborts the run
 - [ ] Every URL lands in exactly one of the five buckets
 - [ ] Table + bucket counts + baseline percentage printed
@@ -348,7 +343,7 @@ back `ERROR`, check this before anything else.
 ## <date> — Phase 1
 
 **Built:** ...
-**Baseline:** JSONLD n, OG_ONLY n, NOTHING n, BLOCKED n, ERROR n → n/20 (n%)
+**Baseline:** JSONLD n, OG_ONLY n, NOTHING n, BLOCKED n, ERROR n → n/15 (n%)
 **Surprises:** ...
 **Blocked on:** ...
 **Next:** ...
