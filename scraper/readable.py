@@ -44,35 +44,44 @@ def link_density(soup: BeautifulSoup) -> float:
     return min(linked / total, 1.0)
 
 
-def find_article(page: str) -> dict | None:
-    """The page's article text, or None when it is not a prose page.
+def analyse(page: str) -> dict:
+    """What readability found and whether it survived the guards.
 
-    Never raises -- readability is happy to choke on a malformed document
-    and a failed extraction is a result, not a crash.
+    Always returns a verdict, so a rejection can be read back later with
+    the reason and the numbers behind it. Never raises -- readability is
+    happy to choke on a malformed document and a failed extraction is a
+    result, not a crash.
     """
     try:
         summary_html = Document(page).summary()
-    except Exception:  # noqa: BLE001 -- a page we cannot read is just a miss
-        return None
+    except Exception as exc:  # noqa: BLE001 -- a page we cannot read is a miss
+        return {"ok": False, "reason": f"readability failed: {type(exc).__name__}"}
     if not summary_html:
-        return None
+        return {"ok": False, "reason": "readability returned nothing"}
 
     soup = BeautifulSoup(summary_html, "html.parser")
     text = _text_of(soup)
-    if len(text) < MIN_TEXT_CHARS:
-        return None
-
     density = link_density(soup)
-    if density > MAX_LINK_DENSITY:
-        return None
-
     sentences = len(_SENTENCE_RE.findall(text))
-    if sentences < MIN_SENTENCES:
-        return None
-
-    return {
-        "text": text,
+    stats = {
         "chars": len(text),
         "sentences": sentences,
         "link_density": round(density, 3),
     }
+
+    if len(text) < MIN_TEXT_CHARS:
+        return {"ok": False, "reason": f"only {len(text)} chars", **stats}
+    if density > MAX_LINK_DENSITY:
+        return {"ok": False, "reason": f"link density {density:.0%}", **stats}
+    if sentences < MIN_SENTENCES:
+        return {"ok": False, "reason": f"only {sentences} sentences", **stats}
+
+    return {"ok": True, "reason": "", "text": text, **stats}
+
+
+def find_article(page: str) -> dict | None:
+    """The page's article text, or None when it is not a prose page."""
+    verdict = analyse(page)
+    if not verdict["ok"]:
+        return None
+    return {k: v for k, v in verdict.items() if k not in ("ok", "reason")}

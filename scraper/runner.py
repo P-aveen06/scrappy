@@ -37,7 +37,8 @@ def scrape(url: str, save_html_dir: str | None = None) -> dict:
     og = extract.find_og(page)
     types = extract.types_of(jsonld)
     summary = extract.summarise(page, jsonld, og)
-    article = readable.find_article(page)
+    verdict = readable.analyse(page)
+    article = readable.find_article(page) if verdict["ok"] else None
 
     record = {
         "url": url,
@@ -54,6 +55,9 @@ def scrape(url: str, save_html_dir: str | None = None) -> dict:
         # Kept whole in results.json so a miss can be read back without
         # refetching, but trimmed in the printed table.
         record["article"] = article
+    else:
+        # Why L3 declined, so a miss can be diagnosed without a refetch.
+        record["article_reject"] = verdict
     return record
 
 

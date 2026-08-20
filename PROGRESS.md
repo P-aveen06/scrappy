@@ -53,6 +53,63 @@ credentials.
 
 ---
 
+## 2026-08-20 — PHASE 2a MEASURED: 5/15 → 9/15
+
+**Baseline 9/15 (60%), up from 5/15 (33%). L3 recovered four sites.**
+
+```
+JSONLD   5   imdb goodreads allrecipes wikipedia myntra     (unchanged)
+ARTICLE  4   stackoverflow(6,516ch/3%) peps(22,451ch/0%)
+             simonwillison(35,435ch/9%) mdn(665ch/4%)
+OG_ONLY  2   thehindu github
+NOTHING  3   hn-item hn-home naukri
+BLOCKED  0
+ERROR    1   tn.gov.in  (0 bytes, third time -- persistent)
+```
+
+**The guards held.** Every list page stayed out: hn-item, hn-home and
+naukri all landed NOTHING, which is the result the link-density ceiling
+exists to produce. No inflation, and the L1 layer is untouched at 5 --
+adding L3 did not disturb anything above it in the cascade.
+
+**The fetcher fix is confirmed correct.** tn.gov.in now reads ERROR with
+"empty response body (HTTP 200, 0 bytes)" instead of masquerading as
+BLOCKED. Three runs, same failure -- persistent, and specific to that one
+host.
+
+**Two of the four wins are weaker than the count suggests.** Recording
+this rather than quietly banking 60%:
+
+1. **MDN: 665 characters.** It cleared the 500 floor by 165. An MDN
+   reference page is far longer than 665 characters, so readability almost
+   certainly took an intro blurb and missed the body -- a partial
+   extraction scoring as a full win. **Check what it actually captured
+   before trusting this one.**
+2. **simonwillison.net: 35,435 characters, from a blog *homepage*.** Not
+   an article -- readability concatenated many post excerpts into one
+   blob. It passes the guards honestly (9% link density; his prose really
+   is that link-light), and it is the page's content in a real sense. But
+   "here is 35k characters of everything on the page" is a weaker thing
+   than the recipe or the film, and anything downstream expecting one
+   article per URL will be wrong about it.
+
+Stackoverflow (6,516ch, 3% links) and peps (22,451ch, 0% links) are clean,
+unambiguous wins. So the defensible reading is **9/15 with two asterisks**,
+or 7/15 if a strict reader discards both.
+
+**GitHub stayed OG_ONLY** -- the coin flip called before the run went
+against L3. Not tuned around: moving a threshold to capture one site is a
+per-domain special case in disguise. Added `article_reject` to the result
+record so the reason is now readable from `results.json` without a
+refetch.
+
+**Next:** Phase 2b, repeated-block detection for list pages. Three targets
+left in range -- hn-home, hn-item, naukri -- plus thehindu, currently
+OG_ONLY. Ceiling if all four land: 13/15. tn.gov.in is not recoverable by
+extraction work; it is a fetch problem and the only one in the set.
+
+---
+
 ## 2026-08-20 — Phase 2a built (readability), not yet measured
 
 **Built:** L3 prose extraction. New `readable.py`, new `ARTICLE` bucket
