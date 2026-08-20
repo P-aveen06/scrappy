@@ -1,1 +1,5 @@
 requests>=2.31
+
+# Phase 2 (L3 structural heuristics)
+beautifulsoup4>=4.12
+readability-lxml>=0.8.1

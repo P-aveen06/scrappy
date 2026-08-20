@@ -4,7 +4,7 @@ import pathlib
 import re
 import time
 
-from . import extract
+from . import extract, readable
 from .classify import classify
 from .fetcher import fetch
 
@@ -37,10 +37,11 @@ def scrape(url: str, save_html_dir: str | None = None) -> dict:
     og = extract.find_og(page)
     types = extract.types_of(jsonld)
     summary = extract.summarise(page, jsonld, og)
+    article = readable.find_article(page)
 
-    return {
+    record = {
         "url": url,
-        "bucket": classify(page, jsonld, og),
+        "bucket": classify(page, jsonld, og, article),
         "html_bytes": len(page),
         "schema_types": types,
         "boilerplate_only": extract.is_boilerplate_only(types),
@@ -49,6 +50,11 @@ def scrape(url: str, save_html_dir: str | None = None) -> dict:
         "image": summary["image"],
         "jsonld": jsonld,
     }
+    if article:
+        # Kept whole in results.json so a miss can be read back without
+        # refetching, but trimmed in the printed table.
+        record["article"] = article
+    return record
 
 
 def run(urls: list[str], save_html_dir: str | None = None) -> list[dict]:

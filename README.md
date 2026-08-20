@@ -60,9 +60,10 @@ Every URL lands in exactly one:
 
 | Bucket | Meaning |
 |--------|---------|
-| `JSONLD` | JSON-LD objects with an `@type` were found |
+| `JSONLD` | page-level JSON-LD was found (L1) |
 | `OG_ONLY` | no JSON-LD, but an `og:title` is present |
-| `NOTHING` | a real page, no embedded schema of either kind |
+| `ARTICLE` | no usable schema, but readability found real prose (L3) |
+| `NOTHING` | a real page, no embedded schema and no article |
 | `BLOCKED` | response under 5 KB — block page or empty JS shell |
 | `ERROR` | the fetch itself failed |
 
@@ -71,11 +72,13 @@ Every URL lands in exactly one:
 ```
   BASELINE   5/15  (33%)
              sites that gave us real data about the page
+             L1 schema 5, L3 article 0
 ```
 
-One number, one rule: **count the sites in the `JSONLD` bucket.** Those are
-the ones that handed us real information about the page -- a recipe with
-ingredients, a product with a price, an article with an author.
+One number, one rule: **count the sites we got real page data out of** --
+the `JSONLD` and `ARTICLE` buckets. Either a site handed us typed fields
+(a recipe with ingredients, a product with a price) or we recovered the
+article text ourselves.
 
 Everything else is a miss, including `OG_ONLY`. A link preview is a title,
 a description and a picture; it is not data about the thing on the page,

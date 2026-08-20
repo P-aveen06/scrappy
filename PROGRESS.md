@@ -53,6 +53,51 @@ credentials.
 
 ---
 
+## 2026-08-20 — Phase 2a built (readability), not yet measured
+
+**Built:** L3 prose extraction. New `readable.py`, new `ARTICLE` bucket
+sitting below `JSONLD` in the cascade, `BASELINE` now counts
+`JSONLD + ARTICLE`. Dependencies added: `beautifulsoup4`,
+`readability-lxml`.
+
+**Baseline to beat: 5/15.** Same set, same rules, no per-domain cases.
+Targets are the five prose misses: stackoverflow, simonwillison, mdn,
+peps, github.
+
+**Three guards decide whether readability's output counts.** Readability
+returns *something* for almost any page, so the guards are what stop this
+layer inflating the number the way boilerplate JSON-LD would have:
+
+| Guard | Value | Rejects |
+|---|---|---|
+| `MIN_TEXT_CHARS` | 500 | captions, stubs |
+| `MAX_LINK_DENSITY` | 0.30 | listing pages -- hn, naukri, thehindu |
+| `MIN_SENTENCES` | 3 | nav chrome and repeated widgets |
+
+Link density is the load-bearing one. Articles quote and explain; listing
+pages are almost entirely anchor text. Without it, Hacker News and a jobs
+board score as articles and Phase 2 reports a fake win.
+
+`MIN_SENTENCES` was added after testing, not before: readability handed
+back 1,611 characters of repeated filler from a synthetic stub and cleared
+the character floor comfortably. Length alone is too weak a signal.
+
+**Verified on fixtures, no network:** prose → `ARTICLE`; a 60-row
+link-dense list → rejected; a prose page that also carries real JSON-LD →
+`JSONLD`, confirming L1 still beats L3 as PLAN.md §3 requires; a filler
+stub → rejected. Full CLI end to end with `fetch` stubbed: 15 URLs, all
+six buckets reachable, `results.json` carries the article payload.
+
+**Not done:** the actual measurement. Needs a real run.
+
+**Watch for when it runs:** github is the coin-flip. A repo page is a
+README (prose) wrapped in heavy navigation (links). It may land either
+side of the 0.30 density line, and whichever way it goes is worth
+recording rather than tuning around -- moving a threshold to capture one
+site is a per-domain special case wearing a disguise.
+
+---
+
 ## 2026-08-20 — PHASE 1 CLOSED
 
 **Final baseline: 5/15 (33%), stable across two runs.**
