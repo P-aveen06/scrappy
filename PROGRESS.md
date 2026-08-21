@@ -53,6 +53,64 @@ credentials.
 
 ---
 
+## 2026-08-21 — GitHub was a false positive. Honest score: 11/15 (73%).
+
+**Resolved, and it goes the wrong way.** GitHub's five "items", stable
+across four runs, were the top navigation mega-menu:
+
+```
+- Platform  AI CODE CREATION GitHub Copilot Write better code with AI ...
+- Solutions BY COMPANY SIZE Enterprises Small and medium teams ...
+- Resources EXPLORE BY TOPIC AI Software Development DevOps ...
+- Open Source COMMUNITY GitHub Sponsors Fund open source developers ...
+- Enterprise ENTERPRISE SOLUTIONS Enterprise platform AI-powered ...
+```
+
+Site chrome sold as page content. **The 80% figure was wrong; the real
+number is 11/15 (73%), and PLAN.md §1's goal is not met.**
+
+**Why all four guards passed it.** Every one is a size or link test, and a
+mega-menu is large and link-rich:
+
+| Guard | Threshold | GitHub's menu | Passed |
+|---|---|---|---|
+| `MIN_ITEMS` | 5 | exactly 5 | yes |
+| `MIN_MEDIAN_CHARS` | 25 | 258 | comfortably |
+| `MIN_TOTAL_CHARS` | 500 | ~1,290 | comfortably |
+| `MIN_LINKED_RATIO` | 0.5 | 1.0 | comfortably |
+
+The most-total-text ranking then handed it the win, because a repo page's
+real content is a README blob and a file table -- neither a wide group of
+uniformly shaped siblings. Nothing on that page out-texted the menu.
+
+**The fix is position, not another threshold.** Size heuristics cannot tell
+chrome from content; the document already declares which is which.
+`<nav>`, `<header>`, `<footer>` and the `navigation` / `banner` /
+`contentinfo` / `search` roles are now stripped before candidate search,
+the same way `<script>` and `<style>` already were. General semantic
+markup, no per-domain rule.
+
+**Deliberately not tuned to make GitHub pass.** A repo page has no listing
+worth extracting -- readability already rejected the README. After this fix
+GitHub should fall to a miss, and the score should read 11/15. That is the
+correct answer, and lowering the number to get it is the point.
+
+**Third guard found by data rather than design** (after `MIN_SENTENCES` and
+`MIN_LINKED_RATIO`). The pattern is now unmistakable: every guard reasoned
+out in advance was a size threshold, and every one of those was defeated by
+something large. The two that matter — *does it link out*, *where does it
+sit* — were only found by looking at what came back.
+
+**Verified on fixtures:** a 5-panel mega-menu inside `<header>` is now
+rejected outright; the same menu with a 20-card job board beside it yields
+the 20 cards; HN's 30 rows and the job board still pass unchanged.
+
+**Next:** re-run. Expect GitHub → miss and **11/15**. Confirm thehindu's 12
+and hn-home's 30 survive — neither should sit inside a chrome region, but
+that is an assumption until the run says so.
+
+---
+
 ## 2026-08-21 — Runs 3 and 4: 12/15, 11/15. Retry condition was too narrow.
 
 **Four Phase 2b runs now: 12, 11, 12, 11.** Every point of swing is one

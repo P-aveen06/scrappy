@@ -33,6 +33,16 @@ MAX_ITEM_CHARS = 2000
 _WS_RE = re.compile(r"\s+")
 _SKIP_TAGS = ("script", "style", "noscript", "template", "svg")
 
+# Regions the document itself declares to be chrome. A navigation
+# mega-menu is large, link-dense and perfectly repetitive, so it clears
+# every size and link guard below and then wins the most-text ranking on
+# any page whose real content is not uniformly shaped -- github's five
+# "items" were Platform / Solutions / Resources / Open Source /
+# Enterprise. Position is the signal the size heuristics cannot supply,
+# and the page states it in its own markup.
+_CHROME_TAGS = ("nav", "header", "footer")
+_CHROME_ROLES = ("navigation", "banner", "contentinfo", "search")
+
 
 def _text_of(node) -> str:
     return _WS_RE.sub(" ", node.get_text(" ", strip=True)).strip()
@@ -85,6 +95,10 @@ def analyse(page: str) -> dict:
         return {"ok": False, "reason": f"parse failed: {type(exc).__name__}"}
 
     for tag in soup.find_all(_SKIP_TAGS):
+        tag.decompose()
+    for tag in soup.find_all(_CHROME_TAGS):
+        tag.decompose()
+    for tag in soup.find_all(attrs={"role": _CHROME_ROLES}):
         tag.decompose()
 
     best = None
