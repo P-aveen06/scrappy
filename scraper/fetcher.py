@@ -10,9 +10,20 @@ API = "https://api.brightdata.com/request"
 TIMEOUT = 90
 RETRY_SLEEP = 2.0
 
+# No real document comes back this small. Anything under it is the
+# Unlocker failing to fetch, whatever shape the failure takes -- and it
+# takes more than one: 0 bytes on stackoverflow and tn.gov.in, 77 bytes on
+# myntra. The smallest genuine page in the fixed set is 6,533 bytes, so
+# this sits an order of magnitude clear of anything real.
+MIN_PLAUSIBLE_BYTES = 500
+
 
 class FetchError(RuntimeError):
     """Anything that stopped us getting HTML back."""
+
+
+class TransientFetchError(FetchError):
+    """A failure worth one retry: the Unlocker returned no usable page."""
 
 
 def _credentials() -> tuple[str, str]:
@@ -26,19 +37,18 @@ def _credentials() -> tuple[str, str]:
 def fetch(url: str) -> str:
     """Raw HTML for one URL. Raises FetchError on any failure.
 
-    Retries once, and only on an empty body. Every other failure is
-    surfaced to the caller unchanged -- no fallback, no placeholder.
+    Retries once, and only on a response too small to be a page. Every
+    other failure surfaces unchanged -- no fallback, no placeholder.
     """
     try:
         return _fetch_once(url)
-    except FetchError as first:
-        if "empty response body" not in str(first):
-            raise
-    # Empty 200s are demonstrably transient: stackoverflow returned 0 bytes
-    # then 2.2 MB, myntra 1.8 MB then 0 bytes, on unchanged URLs. Left
-    # unretried they move the headline by a point per occurrence while the
-    # extraction layers underneath are bit-for-bit identical, which makes
-    # the score measure Bright Data's luck rather than this code.
+    except TransientFetchError:
+        pass
+    # These are demonstrably transient: stackoverflow returned 0 bytes then
+    # 2.2 MB, myntra 1.8 MB then 0 bytes then 1.8 MB then 77 bytes, all on
+    # unchanged URLs. Left unretried they move the headline by a point per
+    # occurrence while the extraction layers underneath are bit-for-bit
+    # identical, making the score measure Bright Data's luck, not this code.
     time.sleep(RETRY_SLEEP)
     return _fetch_once(url)
 
@@ -62,11 +72,16 @@ def _fetch_once(url: str) -> str:
         raise FetchError(f"HTTP {resp.status_code}: {resp.text[:200]}")
 
     body = resp.text
-    # An empty 200 is not a block page, it is a fetch that did not happen.
-    # Letting it through would bucket as BLOCKED on the size check and
-    # read as "the site refused us", pointing at the wrong problem.
-    if not body.strip():
-        raise FetchError("empty response body (HTTP 200, 0 bytes)")
+    # A tiny 200 is not a block page -- a block page is tens of KB of
+    # challenge HTML. It is a fetch that did not happen. Letting it through
+    # buckets as BLOCKED on the size check and reads as "the site refused
+    # us", pointing at anti-bot work that is not the problem.
+    stripped = body.strip()
+    if len(stripped) < MIN_PLAUSIBLE_BYTES:
+        preview = " ".join(stripped.split())[:120] or "<empty>"
+        raise TransientFetchError(
+            f"no page returned (HTTP 200, {len(body)} bytes): {preview}"
+        )
 
     # format=raw still returns a JSON envelope when Bright Data itself
     # rejects the request -- a bad zone name shows up here as HTTP 200.

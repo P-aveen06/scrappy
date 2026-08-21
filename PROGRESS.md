@@ -53,6 +53,53 @@ credentials.
 
 ---
 
+## 2026-08-21 — Runs 3 and 4: 12/15, 11/15. Retry condition was too narrow.
+
+**Four Phase 2b runs now: 12, 11, 12, 11.** Every point of swing is one
+site, myntra. Thirteen of fifteen are bit-for-bit identical across all
+four; tn.gov.in fails identically every time, which makes it stable too.
+**Fourteen of fifteen are deterministic.**
+
+**My retry fix did not cover the case it was written for.** Run 4 returned
+myntra at **77 bytes**, not 0. The condition tested for an empty body, so
+no retry fired and it fell through to BLOCKED — exactly the wrong-diagnosis
+outcome the fix existed to prevent. The failure has more than one shape and
+I only handled one of them.
+
+Corrected: the guard is now `len < MIN_PLAUSIBLE_BYTES` (500), not
+`== 0`. The smallest genuine page in the set is hn-item at 6,533 bytes, so
+500 sits an order of magnitude clear of anything real. The retry now keys
+off a `TransientFetchError` subclass rather than matching on the error
+string, which was brittle in the same way the original condition was.
+Failures also carry a 120-char preview of what did come back, so the next
+occurrence is diagnosable without a refetch.
+
+**tn.gov.in has now failed five runs in a row**, retry included. That is
+not a flake — Web Unlocker cannot fetch that host. Treat it as a permanent
+failure of the set, not something extraction work will recover. It caps the
+achievable score at 14/15.
+
+**Structure is stable while content legitimately moves.** thehindu held at
+12 items while its median item went 483 → 469 chars; hn-home held at 30
+items while its median went 63 → 65 → 69. Both are news surfaces that
+change through the day. The detector is finding the same *shape* and
+reading different words out of it, which is what it should do — and it is a
+better consistency result than identical numbers would have been.
+
+**Still unverified after four runs: GitHub's 5 items.** Stable at 5 items /
+258-char median every time, so it is deterministic — but deterministic is
+not the same as correct, and nobody has yet read what those five things
+are. Until someone does, the honest headline is **11–12/15 with an
+asterisk**.
+
+**Next:**
+1. Re-run with the widened retry; expect myntra to stop flapping and the
+   score to settle at 12/15.
+2. Read GitHub's `listing` items. Four runs of not knowing is enough.
+3. Read naukri's `listing_reject`.
+
+---
+
 ## 2026-08-21 — PHASE 2b MEASURED: 12/15 (80%), target hit but not held
 
 **Run 1: 12/15 (80%). Run 2: 11/15 (73%).** The PLAN.md §1 goal of ~80% is
