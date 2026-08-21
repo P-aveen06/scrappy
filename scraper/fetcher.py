@@ -2,11 +2,13 @@
 
 import json
 import os
+import time
 
 import requests
 
 API = "https://api.brightdata.com/request"
 TIMEOUT = 90
+RETRY_SLEEP = 2.0
 
 
 class FetchError(RuntimeError):
@@ -24,9 +26,24 @@ def _credentials() -> tuple[str, str]:
 def fetch(url: str) -> str:
     """Raw HTML for one URL. Raises FetchError on any failure.
 
-    The caller decides what a failure means -- this function does not
-    retry, fall back, or return a placeholder.
+    Retries once, and only on an empty body. Every other failure is
+    surfaced to the caller unchanged -- no fallback, no placeholder.
     """
+    try:
+        return _fetch_once(url)
+    except FetchError as first:
+        if "empty response body" not in str(first):
+            raise
+    # Empty 200s are demonstrably transient: stackoverflow returned 0 bytes
+    # then 2.2 MB, myntra 1.8 MB then 0 bytes, on unchanged URLs. Left
+    # unretried they move the headline by a point per occurrence while the
+    # extraction layers underneath are bit-for-bit identical, which makes
+    # the score measure Bright Data's luck rather than this code.
+    time.sleep(RETRY_SLEEP)
+    return _fetch_once(url)
+
+
+def _fetch_once(url: str) -> str:
     token, zone = _credentials()
     try:
         resp = requests.post(
@@ -47,8 +64,7 @@ def fetch(url: str) -> str:
     body = resp.text
     # An empty 200 is not a block page, it is a fetch that did not happen.
     # Letting it through would bucket as BLOCKED on the size check and
-    # read as "the site refused us", which points Phase 2 at the wrong
-    # problem. Observed on stackoverflow.com and tn.gov.in in run 1.
+    # read as "the site refused us", pointing at the wrong problem.
     if not body.strip():
         raise FetchError("empty response body (HTTP 200, 0 bytes)")
 

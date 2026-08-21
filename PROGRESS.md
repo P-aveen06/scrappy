@@ -53,6 +53,77 @@ credentials.
 
 ---
 
+## 2026-08-21 — PHASE 2b MEASURED: 12/15 (80%), target hit but not held
+
+**Run 1: 12/15 (80%). Run 2: 11/15 (73%).** The PLAN.md §1 goal of ~80% is
+reached. It is not yet *held*, and the reason is worth more than the number.
+
+```
+                     run 1              run 2
+JSONLD      5   imdb goodreads      4   (myntra → ERROR)
+                allrecipes wikipedia
+                myntra
+ARTICLE     4   stackoverflow mdn   4   identical
+                peps simonwillison
+LIST        3   thehindu github     3   identical
+                hn-home
+OG_ONLY     0                       0
+NOTHING     2   hn-item naukri      2   identical
+ERROR       1   tn.gov.in           2   + myntra
+```
+
+**L3 lists recovered three: thehindu, github, hn-home.** `OG_ONLY` is now
+empty -- every page that had only link-preview tags was picked up by a
+lower layer.
+
+**The finding that matters more than 80%: extraction is deterministic;
+every point of variance is the fetch.** Across both runs the L3 numbers are
+bit-for-bit identical -- mdn 665 chars twice, peps 22,451 twice,
+simonwillison 37,809 twice, hn-home 30 items twice, thehindu 12 items
+twice, github 5 items twice. Fourteen of fifteen buckets match. The single
+difference is myntra, which returned 1.8 MB then 0 bytes on an unchanged
+URL.
+
+That is the same empty-200 failure seen on stackoverflow (0 bytes then
+2.2 MB) and on tn.gov.in (every run so far). It is not site-specific and it
+is not a block -- it is Bright Data returning nothing, intermittently, at
+roughly one to two URLs per run. Left alone it moves the headline by a
+point per occurrence, which makes the score measure the vendor's luck
+rather than this code.
+
+**Acted on it:** `fetch` now retries once, after 2s, and only on an empty
+body. Every other failure still surfaces unchanged. **This changes the
+measurement basis** -- 12/15 and 11/15 above are the record for the
+un-retried harness. Re-run to see whether it settles at a stable 12/15.
+
+**Two results not to bank yet:**
+
+1. **GitHub: 5 items, 258-char median -- sitting exactly on `MIN_ITEMS`.**
+   A repo page's five repeating things are as likely to be the About /
+   Releases / Packages / Contributors / Languages sidebar panels as
+   anything content-bearing. If it is the sidebar, this is a false positive
+   and the honest figure is 11/15. **Unresolved -- read the items before
+   quoting 80% anywhere.**
+2. **MDN still 665 characters**, unchanged from Phase 2a and still looking
+   like an intro blurb rather than the page body. Carried forward.
+
+**Two targets missed, both as predicted:**
+
+- **hn-item** -- NOTHING. Called before the run: a comment thread is
+  nested, not flat, so sibling grouping finds no wide-enough group. Not
+  tuned around.
+- **naukri** -- NOTHING. A job board is the archetypal listing page, so
+  this one is a genuine surprise and the most informative miss in the set.
+  Read its `listing_reject` before designing anything.
+
+**Next:**
+1. Re-run with the retry; confirm the score stabilises.
+2. Read GitHub's `listing` items -- decides 12/15 vs 11/15.
+3. Read naukri's `listing_reject` -- the archetypal case failing is the
+   best available signal about what the detector actually gets wrong.
+
+---
+
 ## 2026-08-20 — Phase 2b built (repeated blocks), not yet measured
 
 **Built:** L3 list detection. New `blocks.py`, new `LIST` bucket below
